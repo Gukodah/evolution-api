@@ -1,0 +1,22 @@
+{
+  "image": [
+    "src/",
+    "prisma/",
+    "Docker/",
+    "docker/",
+    "manager/",
+    "public/",
+    "scripts/",
+    "Dockerfile",
+    ".dockerignore",
+    "package.json",
+    "package-lock.json",
+    "tsconfig.json",
+    "nest-cli.json",
+    "env.example",
+    ".env.example",
+    "tsup.config.ts",
+    "runWithProvider.js",
+    "Extras/"
+  ]
+}
