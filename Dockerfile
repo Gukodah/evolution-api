@@ -9,9 +9,11 @@ LABEL contact="contato@atendai.com"
 
 WORKDIR /evolution
 
-COPY ./package.json ./tsconfig.json ./
+COPY ./package.json ./package-lock.json ./tsconfig.json ./
 
-RUN npm install
+RUN git config --global --add url.https://github.com/.insteadOf ssh://git@github.com/ && \
+    git config --global --add url.https://github.com/.insteadOf git@github.com: && \
+    npm ci
 
 COPY ./src ./src
 COPY ./public ./public
