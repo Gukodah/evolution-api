@@ -1,28 +1,26 @@
 name: Check Code Quality
 
-on: [pull_request]
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   check-lint-and-build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, Linux, X64, evolution-api-isolated-linux]
+    timeout-minutes: 5
     steps:
-    - uses: actions/checkout@v2
-
-    - name: Install Node
-      uses: actions/setup-node@v1
-      with:
-        node-version: 20.x
-
-    - name: Install packages
-      run: npm install
-    
-    - name: Check linting
-      run: npm run lint:check
-
-    - name: Check build
-      run: npm run db:generate
-
-    - name: Check build
-      run: npm run build
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node .github/scripts/ci-check.cjs

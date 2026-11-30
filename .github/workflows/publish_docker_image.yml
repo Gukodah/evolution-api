@@ -1,27 +1,57 @@
 name: Build Docker image
 
 on:
-  push:
-    tags:
-      - "*.*.*"
+  release:
+    types: [published]
+
+permissions:
+  contents: read
 
 jobs:
+  plan:
+    runs-on: [self-hosted, Linux, X64, evolution-api-isolated-linux]
+    timeout-minutes: 5
+    outputs:
+      image: ${{ steps.plan.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: plan
+        run: node .github/scripts/release-plan.cjs
   build_deploy:
+    needs: plan
+    if: needs.plan.outputs.image == 'true'
     name: Build and Deploy
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, evolution-api-isolated-linux]
     permissions:
       contents: read
       packages: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node .github/scripts/release-plan.cjs image
 
       - name: Docker meta
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: atendai/evolution-api
-          tags: type=semver,pattern=v{{version}}
+          images: ghcr.io/${{ github.repository }}
+          flavor: latest=false
+          tags: |
+            type=semver,pattern=v{{version}}
+            type=raw,value=latest,enable=${{ !github.event.release.prerelease }}
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -32,13 +62,15 @@ jobs:
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
 
       - name: Build and push
         id: docker_build
         uses: docker/build-push-action@v5
         with:
+          context: .
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
